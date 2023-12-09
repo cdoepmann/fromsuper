@@ -18,7 +18,7 @@
 //! Include `fromsuper` in your project by adding the following to your `Cargo.toml`:
 //!
 //! ```toml
-//! fromsuper = "0.1"
+//! fromsuper = "0.2"
 //! ```
 //!
 //! You may also want to `use` the derive macro:
