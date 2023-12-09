@@ -91,6 +91,8 @@
 //! Single fields can opt-out of the unpacking (`unpack = false`),
 //! e.g., when not all original fields are `Option`s,
 //! or when you can tolerate `None` values.
+//! Also, for field types that implement `Default`, `None` values can be replaced
+//! by the default value by specifying `unpack_or_default = true`.
 //! When unpacking is enabled, `TryFrom` is implemented instead of `From`,
 //! in order to fail when required values are `None`:
 //!
@@ -119,6 +121,7 @@
 //! struct Foo {
 //!     #[fromsuper(unpack = false)]
 //!     b: String,
+//!     #[fromsuper(unpack_or_default = true)]
 //!     c: HashSet<u64>,
 //!     d: ComplexData,
 //!     #[fromsuper(unpack = false)]
@@ -198,11 +201,12 @@
 /// It can be applied to the whole struct as well as to individual fields.
 /// It currently handles the following config options:
 ///
-/// | Config Option | Applied to... | Required | Data Type          | Description
-/// | ------------- | ------------- | -------- | ------------------ | ------------- |
-/// | `from_type`   | struct        | **yes**  | type specification | The type of the super struct to convert from. Must be enclosed in `"..."`. Can be a local type or fully qualified. Generic type parameters (not concrete types used for instantiation) need to be prefixed with a `#` symbol. |
-/// | `unpack`      | struct        | no       | bool               | Unpack each source field, assuming it is an `Option`. If unpacking is activated, `TryFrom` is implemented instead of `From`. |
-/// | `make_refs`   | struct        | no       | bool               | Instead of moving the field values to the sub struct, make references to the original values. This only really makes sense if `from_type` is a reference type (e.g. `&'a Bar`). |
-/// | `unpack`      | field         | no       | bool               | If false, do not unpack this field. |
-/// | `rename_from` | field         | no       | identifier         | Use a differently-named field as the source from the super struct. |
+/// | Config Option       | Applied to... | Required | Data Type          | Description
+/// | ------------------- | ------------- | -------- | ------------------ | ------------- |
+/// | `from_type`         | struct        | **yes**  | type specification | The type of the super struct to convert from. Must be enclosed in `"..."`. Can be a local type or fully qualified. Generic type parameters (not concrete types used for instantiation) need to be prefixed with a `#` symbol. |
+/// | `unpack`            | struct        | no       | bool               | Unpack each source field, assuming it is an `Option`. If unpacking is activated, `TryFrom` is implemented instead of `From`. |
+/// | `make_refs`         | struct        | no       | bool               | Instead of moving the field values to the sub struct, make references to the original values. This only really makes sense if `from_type` is a reference type (e.g. `&'a Bar`). |
+/// | `unpack`            | field         | no       | bool               | If false, do not unpack this field. |
+/// | `unpack_or_default` | field         | no       | bool               | If true, use the field type's default value if unpacking fails (the field's type must implement `Default`).  |
+/// | `rename_from`       | field         | no       | identifier         | Use a differently-named field as the source from the super struct. |
 pub use fromsuper_macros::FromSuper;

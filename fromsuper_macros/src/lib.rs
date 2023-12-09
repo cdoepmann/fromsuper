@@ -77,6 +77,18 @@ impl StructReceiver {
             .fields;
 
         return Ok(if unpack_any {
+            for field in fields.iter() {
+                if let Some(true) = field.unpack_or_default {
+                    if make_refs {
+                        return Err(
+                        syn::Error::new(
+                            proc_macro2::Span::call_site(), // TODO
+                            "Cannot use a default value for a field if the struct is built of references (`make_refs` is enabled).")
+                    );
+                    }
+                }
+            }
+
             // Implement TryFrom
 
             let error_type = format_ident!(
@@ -100,6 +112,8 @@ impl StructReceiver {
 
                     if let Some(false) = field.unpack {
                         quote!()
+                    } else if let Some(true) = field.unpack_or_default {
+                        quote!()
                     } else {
                         quote_spanned! {span=>
                             if value.#source_ident.is_none() {
@@ -122,14 +136,24 @@ impl StructReceiver {
                             quote_spanned!(span=> #field_ident: &value.#source_ident)
                         }
                         else {
-                            quote_spanned!(span=> #field_ident: value.#source_ident)
+                            if let Some(true) = field.unpack_or_default{
+                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap_or_default())
+                            }
+                            else{
+                                quote_spanned!(span=> #field_ident: value.#source_ident)
+                            }
                         }
                     } else {
                         if make_refs {
                             quote_spanned!(span=> #field_ident: value.#source_ident.as_ref().unwrap())
                         }
                         else {
-                            quote_spanned!(span=> #field_ident: value.#source_ident.unwrap())
+                            if let Some(true) = field.unpack_or_default{
+                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap_or_default())
+                            }
+                            else{
+                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap())
+                            }
                         }
                     }
                 })
@@ -199,7 +223,15 @@ impl StructReceiver {
                     return Err(
                         syn::Error::new(
                             proc_macro2::Span::call_site(), // TODO
-                            "Unpacking single fields requires that the whole struct be unpacked. Consider adding #]fromstruct(unpack = true)] to the struct.")
+                            "Unpacking single fields requires that the whole struct be unpacked. Consider adding #[fromsuper(unpack = true)] to the struct.")
+                    );
+                }
+
+                if let Some(true) = field.unpack_or_default {
+                    return Err(
+                        syn::Error::new(
+                            proc_macro2::Span::call_site(), // TODO
+                            "Unpacking single fields requires that the whole struct be unpacked. Consider adding #[fromsuper(unpack = true)] to the struct.")
                     );
                 }
             }
@@ -243,6 +275,9 @@ struct FieldReceiver {
 
     /// Option to specifically disable unpacking this field.
     unpack: Option<bool>,
+
+    /// Option to use the default value if unpacking this field fails.
+    unpack_or_default: Option<bool>,
 
     /// Option to take this field's value from a differently-named source field
     rename_from: Option<syn::Ident>,

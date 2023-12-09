@@ -72,6 +72,8 @@ by adding the `unpack` argument.
 Individual fields can opt-out of the unpacking (`unpack = false`),
 e.g., when not all original fields are `Option`s,
 or when you can tolerate `None` values.
+Also, for field types that implement `Default`, `None` values can be replaced
+by the default value by specifying `unpack_or_default = true`.
 When unpacking is enabled, `TryFrom` is implemented instead of `From`,
 in order to fail when required values are `None`:
 
@@ -89,6 +91,7 @@ struct Bar {
 struct Foo {
     #[fromsuper(unpack = false)]
     b: String,
+    #[fromsuper(unpack_or_default = true)]
     c: HashSet<u64>,
     d: ComplexData,
     #[fromsuper(unpack = false)]

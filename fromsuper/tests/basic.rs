@@ -316,3 +316,33 @@ fn test_ref() {
     assert_eq!(foo.a, "hello");
     assert_eq!(foo.b, "world");
 }
+
+#[derive(Debug)]
+struct BarDefault {
+    a: Option<Vec<u32>>,
+    #[allow(dead_code)]
+    b: Option<std::fs::File>,
+}
+
+#[derive(Debug, FromSuper)]
+#[fromsuper(from_type = "BarDefault", unpack = true)]
+struct FooDefault {
+    #[fromsuper(unpack_or_default = true)]
+    a: Vec<u32>,
+    // #[fromsuper(unpack_or_default = true)]
+    // b: std::fs::File,
+}
+
+#[test]
+fn test_default() {
+    let bar1 = BarDefault {
+        a: Some(vec![1]),
+        b: None,
+    };
+    let foo1: FooDefault = bar1.try_into().unwrap();
+    assert_eq!(foo1.a, vec![1]);
+
+    let bar2 = BarDefault { a: None, b: None };
+    let foo2: FooDefault = bar2.try_into().unwrap();
+    assert_eq!(foo2.a, vec![]);
+}
