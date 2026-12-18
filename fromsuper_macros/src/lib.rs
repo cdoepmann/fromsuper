@@ -131,31 +131,29 @@ impl StructReceiver {
                     let span = field_ident.span();
                     let source_ident = field.rename_from.as_ref().unwrap_or(field_ident);
 
-                    if let Some(false) = field.unpack {
+                    let initializer_value = if let Some(false) = field.unpack {
                         if make_refs {
-                            quote_spanned!(span=> #field_ident: &value.#source_ident)
+                            quote!(&value.#source_ident)
+                        } else if let Some(true) = field.unpack_or_default {
+                            quote!(value.#source_ident.unwrap_or_default())
+                        } else {
+                            quote!(value.#source_ident)
                         }
-                        else {
-                            if let Some(true) = field.unpack_or_default{
-                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap_or_default())
-                            }
-                            else{
-                                quote_spanned!(span=> #field_ident: value.#source_ident)
-                            }
-                        }
+                    } else if make_refs {
+                        quote!(value.#source_ident.as_ref().unwrap())
+                    } else if let Some(true) = field.unpack_or_default {
+                        quote!(value.#source_ident.unwrap_or_default())
                     } else {
-                        if make_refs {
-                            quote_spanned!(span=> #field_ident: value.#source_ident.as_ref().unwrap())
-                        }
-                        else {
-                            if let Some(true) = field.unpack_or_default{
-                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap_or_default())
-                            }
-                            else{
-                                quote_spanned!(span=> #field_ident: value.#source_ident.unwrap())
-                            }
-                        }
-                    }
+                        quote!(value.#source_ident.unwrap())
+                    };
+
+                    let initializer_value = if field.into.unwrap_or(false) {
+                        quote_spanned!(span=> (#initializer_value).into())
+                    } else {
+                        initializer_value
+                    };
+
+                    quote_spanned!(span=> #field_ident: #initializer_value)
                 })
                 .collect::<Vec<_>>();
 
@@ -243,7 +241,13 @@ impl StructReceiver {
                     let span = field_ident.span();
                     let source_ident = field.rename_from.as_ref().unwrap_or(field_ident);
 
-                    quote_spanned!(span=> #field_ident: value.#source_ident)
+                    let initializer_value = if field.into.unwrap_or(false) {
+                        quote_spanned!(span=> value.#source_ident.into())
+                    } else {
+                        quote_spanned!(span=> value.#source_ident)
+                    };
+
+                    quote_spanned!(span=> #field_ident: #initializer_value)
                 })
                 .collect::<Vec<_>>();
 
@@ -281,6 +285,9 @@ struct FieldReceiver {
 
     /// Option to take this field's value from a differently-named source field
     rename_from: Option<syn::Ident>,
+
+    /// Whether to convert the source value into the field's type
+    into: Option<bool>,
 }
 
 /// A custom `Type` wrapper that additionally holds which contained generic types

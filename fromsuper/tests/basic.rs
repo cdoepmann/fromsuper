@@ -346,3 +346,53 @@ fn test_default() {
     let foo2: FooDefault = bar2.try_into().unwrap();
     assert_eq!(foo2.a, vec![]);
 }
+
+struct BarInto {
+    value: Option<u32>,
+    other_value: i32,
+}
+
+#[derive(FromSuper, Debug, PartialEq)]
+#[fromsuper(from_type = "BarInto", unpack = true)]
+struct FooInto {
+    #[fromsuper(into)]
+    value: u64,
+    #[fromsuper(rename_from = "other_value", unpack = false, into)]
+    other: i64,
+}
+
+#[test]
+fn test_into_conversion() {
+    let foo: FooInto = BarInto {
+        value: Some(42),
+        other_value: -7,
+    }
+    .try_into()
+    .unwrap();
+
+    assert_eq!(
+        foo,
+        FooInto {
+            value: 42,
+            other: -7
+        }
+    );
+}
+
+struct BarIntoWithoutUnpack {
+    value: u32,
+}
+
+#[derive(FromSuper, Debug, PartialEq)]
+#[fromsuper(from_type = "BarIntoWithoutUnpack")]
+struct FooIntoWithoutUnpack {
+    #[fromsuper(into)]
+    value: u64,
+}
+
+#[test]
+fn test_into_conversion_without_unpack() {
+    let foo: FooIntoWithoutUnpack = BarIntoWithoutUnpack { value: 42 }.into();
+
+    assert_eq!(foo, FooIntoWithoutUnpack { value: 42 });
+}
