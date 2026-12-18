@@ -65,6 +65,24 @@ struct Foo {
 }
 ```
 
+## Field `Into`s
+
+If a field's type differs from the corresponding super field, `into` converts
+its value into the derived field's type using `Into`:
+
+```rust
+struct Bar {
+    count: u64,
+}
+
+#[derive(FromSuper)]
+#[fromsuper(from_type = "Bar")]
+struct Foo {
+    #[fromsuper(into)]
+    count: u32,
+}
+```
+
 ## Unpacking `Option`s
 
 The automatic unpacking of `Option`s from the original struct can be enabled
@@ -107,7 +125,7 @@ let foo: Foo = bar.try_into()?; // using Foo's derived implementation of TryFrom
 `derive(FromSuper)` can handle many situations in which generics are involved.
 Both, the super and the sub struct, can have type parameters.
 When specifying the super struct, however, it is impossible to decide whether
-e.g. the `T` in `Bar<T>` is a  type parameter or a concrete type,
+e.g. the `T` in `Bar<T>` is a type parameter or a concrete type,
 if it is not present in the sub struct.
 In order to differentiate the two meanings,
 **generic type parameters have to be prefixed with a `#` sign**
@@ -158,7 +176,7 @@ struct Foo<'a> {
     #[fromsuper(unpack = false)]
     b: &'a String,
 }
- ```
+```
 
 ## Contributions
 
